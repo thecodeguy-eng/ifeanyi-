@@ -188,11 +188,13 @@ MESSAGE_TAGS = {
 }
 
 # ============================================
-# BREVO (SENDINBLUE) EMAIL CONFIGURATION
+# RESEND EMAIL CONFIGURATION (https://resend.com)
+# The sending domain mirrorwavetrades.site must be verified in Resend.
 # ============================================
-BREVO_API_KEY = config('BREVO_API_KEY', default='')
-BREVO_SENDER_EMAIL = config('BREVO_SENDER_EMAIL', default='noreply@Mirrorwavetrades.com')
-BREVO_SENDER_NAME = config('BREVO_SENDER_NAME', default='Mirrorwavetrades')
+RESEND_API_KEY = config('RESEND_API_KEY', default='')
+RESEND_FROM_EMAIL = config('RESEND_FROM_EMAIL', default='noreply@mirrorwavetrades.site')
+RESEND_FROM_NAME = config('RESEND_FROM_NAME', default='Mirrorwavetrades')
+RESEND_REPLY_TO = config('RESEND_REPLY_TO', default='')
 ADMIN_NOTIFICATION_EMAIL = config('ADMIN_NOTIFICATION_EMAIL', default='')
 
 # Logging Configuration
@@ -231,4 +233,4 @@ LOGGING = {
 
 # cloudinary: ibchukwugirim@gmail.com (shared)
 
-# brevo email vercel: mainwesthern@gmail.com
+# resend email: (add the account email here)

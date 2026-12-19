@@ -118,19 +118,20 @@ def _button(label, url, brand):
     """
 
 
-class BrevoEmailService:
-    """Service for sending emails via Brevo API"""
+class ResendEmailService:
+    """Service for sending emails via the Resend API (https://resend.com)"""
 
     def __init__(self):
-        self.api_key = settings.BREVO_API_KEY
-        self.api_url = "https://api.brevo.com/v3/smtp/email"
-        self.sender_email = settings.BREVO_SENDER_EMAIL
-        self.sender_name = settings.BREVO_SENDER_NAME
+        self.api_key = settings.RESEND_API_KEY
+        self.api_url = "https://api.resend.com/emails"
+        self.sender_email = settings.RESEND_FROM_EMAIL
+        self.sender_name = settings.RESEND_FROM_NAME
+        self.reply_to = getattr(settings, 'RESEND_REPLY_TO', '')
         self.admin_email = getattr(settings, 'ADMIN_NOTIFICATION_EMAIL', '')
 
     def send_email(self, to_email, to_name, subject, html_content):
         """
-        Send email via Brevo API
+        Send email via Resend API
 
         Args:
             to_email: Recipient email address
@@ -139,37 +140,42 @@ class BrevoEmailService:
             html_content: HTML content of email
 
         Returns:
-            dict: Response from Brevo API or error dict
+            dict: {'success': True, 'id': ...} or {'success': False, 'error': ...}
         """
+        if not self.api_key:
+            logger.error("RESEND_API_KEY is not set; email to %s not sent", to_email)
+            return {'success': False, 'error': 'RESEND_API_KEY is not configured'}
+
         headers = {
-            'accept': 'application/json',
-            'api-key': self.api_key,
-            'content-type': 'application/json'
+            'Authorization': f'Bearer {self.api_key}',
+            'Content-Type': 'application/json',
         }
 
+        # Strip characters that would break the "Name <email>" address format.
+        safe_to_name = (to_name or '').replace('"', '').replace('<', '').replace('>', '').strip()
         payload = {
-            'sender': {
-                'name': self.sender_name,
-                'email': self.sender_email
-            },
-            'to': [
-                {
-                    'email': to_email,
-                    'name': to_name
-                }
-            ],
+            'from': f'{self.sender_name} <{self.sender_email}>',
+            'to': [f'"{safe_to_name}" <{to_email}>' if safe_to_name else to_email],
             'subject': subject,
-            'htmlContent': html_content
+            'html': html_content,
         }
+        if self.reply_to:
+            payload['reply_to'] = self.reply_to
 
         try:
             response = requests.post(self.api_url, json=payload, headers=headers, timeout=10)
-            response.raise_for_status()
+            if response.status_code >= 400:
+                logger.error(
+                    "Resend rejected email to %s (HTTP %s): %s",
+                    to_email, response.status_code, response.text[:500],
+                )
+                return {'success': False, 'error': f'HTTP {response.status_code}: {response.text[:200]}'}
 
-            logger.info(f"Email sent successfully to {to_email}")
-            return {'success': True, 'message': 'Email sent successfully'}
+            email_id = response.json().get('id')
+            logger.info("Email sent successfully to %s (resend id %s)", to_email, email_id)
+            return {'success': True, 'message': 'Email sent successfully', 'id': email_id}
 
-        except requests.exceptions.RequestException as e:
+        except (requests.exceptions.RequestException, ValueError) as e:
             logger.error(f"Failed to send email to {to_email}: {str(e)}")
             return {'success': False, 'error': str(e)}
 
@@ -373,25 +379,25 @@ def send_password_reset_code(user_email, user_name, reset_code, logo_url=None):
         from platform_app.email_service import send_password_reset_code
         send_password_reset_code('user@example.com', 'John Doe', '123456')
     """
-    email_service = BrevoEmailService()
+    email_service = ResendEmailService()
     return email_service.send_password_reset_email(user_email, user_name, reset_code, logo_url)
 
 
 def send_welcome_email(user_email, user_name, dashboard_url=None, logo_url=None):
     """Convenience function to send the post-registration welcome email."""
-    email_service = BrevoEmailService()
+    email_service = ResendEmailService()
     return email_service.send_welcome_email(user_email, user_name, dashboard_url, logo_url)
 
 
 def send_deposit_reminder(user_email, user_name, deposit_url=None, logo_url=None):
     """Convenience function to send the deposit-reminder email."""
-    email_service = BrevoEmailService()
+    email_service = ResendEmailService()
     return email_service.send_deposit_reminder_email(user_email, user_name, deposit_url, logo_url)
 
 
 def send_admin_new_registration_email(username, email, account_id, country, registered_at, admin_url=None, logo_url=None):
     """Convenience function to notify the admin inbox of a new registration."""
-    email_service = BrevoEmailService()
+    email_service = ResendEmailService()
     return email_service.send_admin_new_registration_email(
         username, email, account_id, country, registered_at, admin_url, logo_url
     )
@@ -399,5 +405,5 @@ def send_admin_new_registration_email(username, email, account_id, country, regi
 
 def send_admin_support_message_email(username, message_preview, chat_url=None, logo_url=None):
     """Convenience function to notify the admin inbox of a new support chat message."""
-    email_service = BrevoEmailService()
+    email_service = ResendEmailService()
     return email_service.send_admin_support_message_email(username, message_preview, chat_url, logo_url)
