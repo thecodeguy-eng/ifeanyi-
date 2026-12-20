@@ -31,7 +31,7 @@ class UserRegistrationForm(UserCreationForm):
     )
     phone_number = forms.CharField(
         max_length=20,
-        required=False,
+        required=True,
         widget=forms.TextInput(attrs={
             'class': 'form-control',
             'placeholder': 'Phone Number'

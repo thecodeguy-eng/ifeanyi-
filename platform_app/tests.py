@@ -29,6 +29,7 @@ class RegistrationSecurityTests(TestCase):
         data = {
             'username': 'newuser', 'email': 'new@example.com', 'password': STRONG_PASSWORD,
             'legal_first_name': 'New', 'legal_last_name': 'User', 'preferred_currency': 'USD',
+            'phone_number': '+44 7700 900123',
         }
         data.update(overrides)
         return self.client.post(reverse('register'), data, REMOTE_ADDR='10.0.0.1')
@@ -49,9 +50,10 @@ class RegistrationSecurityTests(TestCase):
         self.post_register(password='123')
         self.assertFalse(User.objects.exists())
 
-    def test_phone_number_is_optional(self, *mocks):
-        self.post_register()
-        self.assertEqual(User.objects.get(username='newuser').phone_number, '')
+    def test_phone_number_is_required(self, *mocks):
+        self.post_register(phone_number='')
+        self.post_register(phone_number='   ')
+        self.assertFalse(User.objects.exists())
 
     def test_phone_number_is_saved_and_sent_to_admin(self, welcome, reminder, admin_email, country):
         self.post_register(phone_number='  +1 (555) 123-4567 ')

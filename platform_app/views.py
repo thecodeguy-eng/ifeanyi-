@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 USERNAME_RE = re.compile(r'[A-Za-z0-9_.-]{3,30}')
 # Letters (any language) joined by single spaces, apostrophes, dots or dashes: "Mary-Jane", "O'Brien", "José"
 NAME_RE = re.compile(r"(?=.{1,100}$)[^\W\d_]+(?:[ '.-][^\W\d_]+)*\.?")
-# Optional phone number: an optional leading +, then digits with spaces, dashes,
+# Phone number (required at sign-up): an optional leading +, then digits with spaces, dashes,
 # dots or brackets as separators; 6-15 actual digits (E.164 max is 15).
 PHONE_RE = re.compile(r'\+?[0-9 ().-]{6,20}')
 MAX_CHAT_MESSAGE_LENGTH = 2000
@@ -400,11 +400,10 @@ def register(request):
         if preferred_currency not in dict(User.CURRENCY_CHOICES):
             preferred_currency = 'USD'
 
-        if phone_number:
-            digit_count = sum(ch.isdigit() for ch in phone_number)
-            if not PHONE_RE.fullmatch(phone_number) or not 6 <= digit_count <= 15:
-                messages.error(request, 'Please enter a valid phone number, or leave it blank.')
-                return redirect('register')
+        digit_count = sum(ch.isdigit() for ch in phone_number)
+        if not PHONE_RE.fullmatch(phone_number) or not 6 <= digit_count <= 15:
+            messages.error(request, 'Please enter a valid phone number.')
+            return redirect('register')
 
         try:
             validate_password(password, user=User(username=username, email=email,

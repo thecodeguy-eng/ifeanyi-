@@ -20,7 +20,7 @@ class User(AbstractUser):
     
     legal_first_name = models.CharField(max_length=100)
     legal_last_name = models.CharField(max_length=100)
-    phone_number = models.CharField(max_length=20, blank=True)  # optional at sign-up
+    phone_number = models.CharField(max_length=20, blank=True)  # required at sign-up; blank for accounts created before it was
     country = models.CharField(max_length=100, null=True, blank=True)
     preferred_currency = models.CharField(max_length=3, choices=CURRENCY_CHOICES, default='USD')
     account_balance = models.DecimalField(max_digits=20, decimal_places=2, default=0)
