@@ -70,6 +70,9 @@ if DATABASE_URL:
     DATABASES = {
         'default': dj_database_url.parse(DATABASE_URL)
     }
+    # Fail fast instead of hanging if the database can't be reached.
+    if 'postgresql' in DATABASES['default'].get('ENGINE', ''):
+        DATABASES['default'].setdefault('OPTIONS', {}).setdefault('connect_timeout', 10)
 else:
     DATABASES = {
         'default': {

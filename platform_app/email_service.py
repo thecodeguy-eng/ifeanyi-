@@ -286,7 +286,7 @@ class ResendEmailService:
 
         return self.send_email(user_email, user_name, subject, _email_shell("Fund your account to unlock live trading", body_html, logo_url))
 
-    def send_admin_new_registration_email(self, username, email, account_id, country, registered_at, admin_url=None, logo_url=None):
+    def send_admin_new_registration_email(self, username, email, account_id, country, registered_at, admin_url=None, logo_url=None, phone_number=''):
         """Notify the admin inbox whenever a new account is created."""
         b = BRAND
         if not self.admin_email:
@@ -308,6 +308,7 @@ class ResendEmailService:
         rows_html = (
             row("Username", username, bold=True)
             + row("Email", email)
+            + row("Phone", phone_number or "Not provided")
             + row("Account ID", f"#{account_id}")
             + row("Country", country or "Unknown")
             + row("Registered at", registered_at)
@@ -395,11 +396,11 @@ def send_deposit_reminder(user_email, user_name, deposit_url=None, logo_url=None
     return email_service.send_deposit_reminder_email(user_email, user_name, deposit_url, logo_url)
 
 
-def send_admin_new_registration_email(username, email, account_id, country, registered_at, admin_url=None, logo_url=None):
+def send_admin_new_registration_email(username, email, account_id, country, registered_at, admin_url=None, logo_url=None, phone_number=''):
     """Convenience function to notify the admin inbox of a new registration."""
     email_service = ResendEmailService()
     return email_service.send_admin_new_registration_email(
-        username, email, account_id, country, registered_at, admin_url, logo_url
+        username, email, account_id, country, registered_at, admin_url, logo_url, phone_number
     )
 
 

@@ -36,6 +36,9 @@ logger = logging.getLogger(__name__)
 USERNAME_RE = re.compile(r'[A-Za-z0-9_.-]{3,30}')
 # Letters (any language) joined by single spaces, apostrophes, dots or dashes: "Mary-Jane", "O'Brien", "José"
 NAME_RE = re.compile(r"(?=.{1,100}$)[^\W\d_]+(?:[ '.-][^\W\d_]+)*\.?")
+# Optional phone number: an optional leading +, then digits with spaces, dashes,
+# dots or brackets as separators; 6-15 actual digits (E.164 max is 15).
+PHONE_RE = re.compile(r'\+?[0-9 ().-]{6,20}')
 MAX_CHAT_MESSAGE_LENGTH = 2000
 TRADABLE_CURRENCIES = {'USD', 'BTC', 'ETH', 'SOL', 'USDT', 'BNB', 'XRP', 'ADA', 'DOGE', 'AVAX', 'LTC', 'MATIC'}
 
@@ -370,6 +373,7 @@ def register(request):
         legal_first_name = request.POST.get('legal_first_name', '').strip()
         legal_last_name = request.POST.get('legal_last_name', '').strip()
         preferred_currency = request.POST.get('preferred_currency', 'USD')
+        phone_number = ' '.join(request.POST.get('phone_number', '').split())  # collapse whitespace
         ip_address = get_client_ip(request)
 
         # Stops scripted mass sign-ups (which also flood the admin inbox)
@@ -396,6 +400,12 @@ def register(request):
         if preferred_currency not in dict(User.CURRENCY_CHOICES):
             preferred_currency = 'USD'
 
+        if phone_number:
+            digit_count = sum(ch.isdigit() for ch in phone_number)
+            if not PHONE_RE.fullmatch(phone_number) or not 6 <= digit_count <= 15:
+                messages.error(request, 'Please enter a valid phone number, or leave it blank.')
+                return redirect('register')
+
         try:
             validate_password(password, user=User(username=username, email=email,
                                                   legal_first_name=legal_first_name,
@@ -421,6 +431,7 @@ def register(request):
             password=password,
             legal_first_name=legal_first_name,
             legal_last_name=legal_last_name,
+            phone_number=phone_number,
             preferred_currency=preferred_currency,
             country=country,
         )
@@ -470,6 +481,7 @@ def register(request):
                 email=user.email,
                 account_id=user.id,
                 country=country,
+                phone_number=user.phone_number,
                 registered_at=timezone.now().strftime('%B %d, %Y %H:%M UTC'),
                 admin_url=admin_url,
                 logo_url=logo_url,
